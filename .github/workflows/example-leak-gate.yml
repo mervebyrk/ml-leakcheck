@@ -1,0 +1,96 @@
+# Example "leakage gate" for your own ML repository.
+# Copy this file to .github/workflows/ in your project and adapt the paths below.
+# On every pull request it:
+#   1. statically scans your pipeline code for leakage-prone patterns,
+#   2. runs dataset-level leakage checks on your train/test splits,
+#   3. posts (or updates) a red/green Markdown table as a PR comment and in the job summary,
+#   4. fails the job if leakage is detected.
+name: Leakage gate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  TRAIN_PATH: examples/data/train.csv      # <- your train split (try leaky_train.csv to see red)
+  TEST_PATH: examples/data/test.csv        # <- your test split  (try leaky_test.csv)
+  TARGET: default                          # <- target column
+  TIME_COL: application_date               # <- timestamp column (optional)
+  ENTITY_COL: customer_id                  # <- group / entity id (optional)
+  CODE_PATHS: examples/clean_pipeline.py   # <- your code (try examples/leaky_pipeline.py)
+
+jobs:
+  leakcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ml-leakcheck
+        run: pip install "ml-leakcheck[all]"   # or: pip install -e . inside this repo
+
+      - name: Generate demo data (remove in your project)
+        run: python examples/leaky_vs_clean_demo.py --export examples/data
+
+      - name: Static code scan
+        id: code
+        continue-on-error: true
+        run: ml-leakcheck scan-code $CODE_PATHS --format markdown --output reports/code.md
+
+      - name: Dataset checks
+        id: data
+        continue-on-error: true
+        run: |
+          ml-leakcheck check-data \
+            --train "$TRAIN_PATH" --test "$TEST_PATH" \
+            --target "$TARGET" --time-col "$TIME_COL" --entity-col "$ENTITY_COL" \
+            --format markdown --output reports/data.md
+
+      - name: Build report
+        run: |
+          {
+            cat reports/data.md
+            echo
+            echo "---"
+            echo
+            # keep a single marker so the PR comment can be updated in place
+            grep -v "ml-leakcheck-report" reports/code.md
+          } > reports/leakage_report.md
+          cat reports/leakage_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('reports/leakage_report.md', 'utf8');
+            const marker = '<!-- ml-leakcheck-report -->';
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments,
+              { owner, repo, issue_number });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leakage-report
+          path: reports/
+
+      - name: Fail on leakage
+        if: steps.code.outcome == 'failure' || steps.data.outcome == 'failure'
+        run: |
+          echo "::error::Data leakage detected - see the PR comment / job summary."
+          exit 1
