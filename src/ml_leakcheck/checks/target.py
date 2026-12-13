@@ -51,7 +51,7 @@ def _oof_category_proba(x: np.ndarray, y: np.ndarray, n_classes: int, folds) -> 
         totals = counts.sum(axis=1).to_numpy()[:, None]
         probs = (counts.to_numpy() + prior) / (totals + 1.0)
         table = pd.DataFrame(probs, index=counts.index)
-        mapped = table.reindex(pd.Index(x[va])).to_numpy()
+        mapped = table.reindex(pd.Index(x[va])).to_numpy(copy=True)
         missing = np.isnan(mapped).any(axis=1)
         mapped[missing] = prior
         proba[va] = mapped
@@ -62,7 +62,7 @@ def _oof_category_mean(x: np.ndarray, y: np.ndarray, folds) -> np.ndarray:
     pred = np.zeros(len(x))
     for tr, va in folds:
         means = pd.Series(y[tr]).groupby(pd.Series(x[tr])).mean()
-        mapped = pd.Series(x[va]).map(means).to_numpy(dtype=float)
+        mapped = pd.Series(x[va]).map(means).to_numpy(dtype=float, copy=True)
         mapped[np.isnan(mapped)] = y[tr].mean()
         pred[va] = mapped
     return pred
