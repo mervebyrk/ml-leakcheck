@@ -127,12 +127,15 @@ Copy [`.github/workflows/example-leak-gate.yml`](.github/workflows/example-leak-
 
 ## Try the End-to-End Demo
 
-Run the included synthetic credit-risk demo comparing a **leaky** split/pipeline against a **clean** one:
+- **Interactive notebook (with rendered outputs):** [`examples/demo.ipynb`](examples/demo.ipynb) — compares a leaky credit-risk split (inflated **0.986 AUC**) against a clean split (**0.664 AUC**), validates time-series CV folds, and scans `leaky_pipeline.py` vs. `clean_pipeline.py`.
+- **CLI / script demo:**
 
 ```bash
 python examples/leaky_vs_clean_demo.py
 python examples/leaky_vs_clean_demo.py --format markdown
 ```
+
+- **Live GitHub Actions demo:** Open **Actions → Leakage gate → Run workflow** and pick either `clean` (green report) or `leaky` (red report) to inspect the rendered Markdown summary directly in GitHub.
 
 ---
 

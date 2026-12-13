@@ -1,27 +1,31 @@
 # Example "leakage gate" for your own ML repository.
 # Copy this file to .github/workflows/ in your project and adapt the paths below.
-# On every pull request it:
-#   1. statically scans your pipeline code for leakage-prone patterns,
-#   2. runs dataset-level leakage checks on your train/test splits,
-#   3. posts (or updates) a red/green Markdown table as a PR comment and in the job summary,
-#   4. fails the job if leakage is detected.
+# You can also trigger it manually in GitHub -> Actions -> "Leakage gate" -> "Run workflow"
+# and switch between the `clean` (green) and `leaky` (red) demo scenarios.
 name: Leakage gate
 
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      scenario:
+        description: "Demo scenario to run (clean = PASS, leaky = FAIL)"
+        required: true
+        default: "clean"
+        type: choice
+        options:
+          - clean
+          - leaky
 
 permissions:
   contents: read
   pull-requests: write
 
 env:
-  TRAIN_PATH: examples/data/train.csv      # <- your train split (try leaky_train.csv to see red)
-  TEST_PATH: examples/data/test.csv        # <- your test split  (try leaky_test.csv)
+  SCENARIO: ${{ inputs.scenario || 'clean' }}
   TARGET: default                          # <- target column
   TIME_COL: application_date               # <- timestamp column (optional)
   ENTITY_COL: customer_id                  # <- group / entity id (optional)
-  CODE_PATHS: examples/clean_pipeline.py   # <- your code (try examples/leaky_pipeline.py)
 
 jobs:
   leakcheck:
@@ -34,22 +38,37 @@ jobs:
           python-version: "3.12"
 
       - name: Install ml-leakcheck
-        run: pip install "ml-leakcheck[all]"   # or: pip install -e . inside this repo
+        # In your own repository, replace with: pip install "ml-leakcheck[all]"
+        run: pip install -e .
 
       - name: Generate demo data (remove in your project)
         run: python examples/leaky_vs_clean_demo.py --export examples/data
 
+      - name: Select scenario paths
+        id: paths
+        run: |
+          if [ "$SCENARIO" = "leaky" ]; then
+            echo "train=examples/data/leaky_train.csv" >> "$GITHUB_OUTPUT"
+            echo "test=examples/data/leaky_test.csv" >> "$GITHUB_OUTPUT"
+            echo "code=examples/leaky_pipeline.py" >> "$GITHUB_OUTPUT"
+          else
+            echo "train=examples/data/train.csv" >> "$GITHUB_OUTPUT"
+            echo "test=examples/data/test.csv" >> "$GITHUB_OUTPUT"
+            echo "code=examples/clean_pipeline.py examples/demo.ipynb" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Static code scan
         id: code
         continue-on-error: true
-        run: ml-leakcheck scan-code $CODE_PATHS --format markdown --output reports/code.md
+        run: ml-leakcheck scan-code ${{ steps.paths.outputs.code }} --format markdown --output reports/code.md
 
       - name: Dataset checks
         id: data
         continue-on-error: true
         run: |
           ml-leakcheck check-data \
-            --train "$TRAIN_PATH" --test "$TEST_PATH" \
+            --train "${{ steps.paths.outputs.train }}" \
+            --test "${{ steps.paths.outputs.test }}" \
             --target "$TARGET" --time-col "$TIME_COL" --entity-col "$ENTITY_COL" \
             --format markdown --output reports/data.md
 
@@ -86,7 +105,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: leakage-report
+          name: leakage-report-${{ env.SCENARIO }}
           path: reports/
 
       - name: Fail on leakage
