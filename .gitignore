@@ -29,7 +29,7 @@ env/
 # Testing & coverage
 .pytest_cache/
 .coverage
-.coverage.*
+.coverage*
 coverage.xml
 htmlcov/
 

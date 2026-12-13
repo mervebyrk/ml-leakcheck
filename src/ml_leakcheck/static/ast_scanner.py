@@ -401,9 +401,9 @@ def iter_python_files(paths: Iterable[Union[str, Path]]) -> List[Path]:
 
 def _display_path(path: Path) -> str:
     try:
-        return str(path.resolve().relative_to(Path.cwd().resolve()))
+        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
     except ValueError:
-        return str(path)
+        return path.as_posix()
 
 
 def scan_code(paths: Union[str, Path, Iterable[Union[str, Path]]],

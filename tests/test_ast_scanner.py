@@ -214,7 +214,7 @@ def test_scan_code_report_directory(tmp_path):
     skipped.mkdir()
     (skipped / "lib.py").write_text("X = StandardScaler().fit_transform(X)\ntrain_test_split(X)\n")
     report = scan_code(tmp_path)
-    statuses = {r.name.split("/")[-1].rstrip("]"): r.status for r in report}
+    statuses = {r.name.replace("\\", "/").split("/")[-1].rstrip("]"): r.status for r in report}
     assert statuses == {"broken.py": Status.SKIP, "clean.py": Status.PASS,
                         "leaky.py": Status.FAIL}
     assert not report.passed

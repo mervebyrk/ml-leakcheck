@@ -57,7 +57,7 @@ def test_fail_on_warn(tmp_path, capsys):
     assert main(base + ["--fail-on", "warn"]) == 1
     text_out = tmp_path / "out.txt"
     assert main(base + ["--output", str(text_out)]) == 0
-    assert "temporal_cutoff" in text_out.read_text()
+    assert "temporal_cutoff" in text_out.read_text(encoding="utf-8")
 
 
 def test_scan_code_command(tmp_path, capsys):

@@ -91,4 +91,4 @@ def test_plugin_report_without_checks(pytester):
     pytester.makepyfile("def test_nothing():\n    assert True\n")
     result = pytester.runpytest("--leakcheck-report=empty.md")
     result.assert_outcomes(passed=1)
-    assert "No leakage checks recorded" in (pytester.path / "empty.md").read_text()
+    assert "No leakage checks recorded" in (pytester.path / "empty.md").read_text(encoding="utf-8")
