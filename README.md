@@ -1,5 +1,6 @@
 # ml-leakcheck
 
+[![PyPI version](https://img.shields.io/pypi/v/ml-leakcheck.svg)](https://pypi.org/project/ml-leakcheck/)
 [![CI](https://github.com/mervebyrk/ml-leakcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/mervebyrk/ml-leakcheck/actions/workflows/ci.yml)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
