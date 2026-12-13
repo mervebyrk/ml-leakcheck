@@ -1,5 +1,10 @@
 # ml-leakcheck
 
+[![CI](https://github.com/mervebyrk/ml-leakcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/mervebyrk/ml-leakcheck/actions/workflows/ci.yml)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://docs.astral.sh/ruff/)
+
 **Catch data leakage in tabular and time-series ML projects before it reaches production.**
 
 `ml-leakcheck` is a lightweight Python library, CLI tool, and `pytest` plugin that detects data leakage at both the **dataset level** (runtime) and the **code level** (static AST analysis), and formats red/green Markdown reports for GitHub Pull Requests.
@@ -14,6 +19,12 @@
 
 ```bash
 pip install ml-leakcheck
+```
+
+Or install directly from GitHub:
+
+```bash
+pip install git+https://github.com/mervebyrk/ml-leakcheck.git
 ```
 
 Optional extras:
@@ -122,6 +133,21 @@ Exit codes: `0` = passed, `1` = leakage detected, `2` = input/usage error.
 ## GitHub Actions PR Leakage Gate
 
 Copy [`.github/workflows/example-leak-gate.yml`](.github/workflows/example-leak-gate.yml) into your repository to automatically run `ml-leakcheck scan-code` and `ml-leakcheck check-data` on every Pull Request and post (or update in place) a red/green Markdown summary table as a PR comment and job summary.
+
+<details>
+<summary>Example PR report output</summary>
+
+> **4** failed · **0** warnings · **1** passed · **0** skipped
+>
+> | | Check | Status | Key metric | Summary |
+> |:-:|---|:-:|---|---|
+> | ❌ | `duplicate_rows` | **FAIL** | duplicate_ratio=0.1066 | 128 test rows (10.66%) are exact copies of train rows. |
+> | ❌ | `entity_overlap[customer_id]` | **FAIL** | overlap_ratio=0.8754 | 731 of 835 test entities (87.54%) in 'customer_id' also appear in train. |
+> | ❌ | `temporal_cutoff` | **FAIL** | test_rows_before_train_end=1200 | 1200 test rows (99.92%) are earlier than the latest train timestamp. |
+> | ❌ | `target_leakage` | **FAIL** | max_auc=0.9794 | 1 feature(s) predict 'default' almost perfectly on their own: `sent_to_collections` |
+> | ✅ | `adversarial_validation` | **PASS** | auc=0.502 | Train and test are indistinguishable (AUC=0.502 ≤ 0.6). |
+
+</details>
 
 ---
 
